@@ -1,0 +1,65 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: ruff
+        run: |
+          pip install "ruff>=0.6"
+          cd app
+          ruff check .
+          ruff format --check .
+      - name: shellcheck
+        run: shellcheck scripts/*.sh
+      - name: hadolint
+        run: docker run --rm -i hadolint/hadolint:v2.12.0 < app/Dockerfile
+
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: pip install -r app/requirements-dev.txt
+      - name: Unit tests
+        working-directory: app
+        run: python -m pytest -q
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the example environment (no real secrets in CI)
+        run: cp .env.example .env
+      - name: docker compose config
+        run: docker compose config --quiet
+      - name: Missing password must fail validation
+        run: |
+          if POSTGRES_PASSWORD= docker compose --env-file /dev/null config --quiet 2>/dev/null; then
+            echo "compose config should fail without POSTGRES_PASSWORD"; exit 1
+          fi
+      - name: Stack up + smoke test over HTTPS
+        run: DOWN=1 scripts/smoke-test.sh
+      - name: No private key or .env tracked by git
+        run: |
+          if git ls-files | grep -E '(\.key|\.pem|^\.env)$'; then
+            echo "secret-looking file is tracked"; exit 1
+          fi
