@@ -11,7 +11,7 @@ env: ## Create .env from .env.example if it does not exist
 	@test -f .env || { cp .env.example .env; echo "created .env from .env.example; change POSTGRES_PASSWORD"; }
 
 certs: ## Generate a self-signed TLS cert (gitignored)
-	scripts/gen-certs.sh
+	bash scripts/gen-certs.sh
 
 up: env certs ## Build and start the stack, wait until every service is healthy
 	$(COMPOSE) up -d --build --wait --wait-timeout 120
@@ -40,10 +40,10 @@ config: env ## Validate compose.yaml
 	$(COMPOSE) config --quiet && echo "compose.yaml is valid"
 
 smoke: env ## Bring the stack up and test it end to end over HTTPS
-	scripts/smoke-test.sh
+	bash scripts/smoke-test.sh
 
 backup: ## pg_dump the database into backups/
-	scripts/backup.sh
+	bash scripts/backup.sh
 
 restore: ## Restore from FILE=backups/x.dump (default: newest)
-	scripts/restore.sh $(FILE)
+	bash scripts/restore.sh $(FILE)

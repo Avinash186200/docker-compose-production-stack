@@ -34,8 +34,8 @@ for svc in db app nginx; do
 done
 
 echo "== HTTPS through nginx"
-"${curl_tls[@]}" "$base/" | grep -q '"service":"stackapp"' || fail "GET / did not reach the app"
-"${curl_tls[@]}" "$base/readyz" | grep -q '"ready"' || fail "readyz not ready"
+grep -q '"service":"stackapp"' <<<"$("${curl_tls[@]}" "$base/")" || fail "GET / did not reach the app"
+grep -q '"ready"' <<<"$("${curl_tls[@]}" "$base/readyz")" || fail "readyz not ready"
 hdrs="$("${curl_tls[@]}" -D - -o /dev/null "$base/healthz")"
 grep -qi '^strict-transport-security:' <<<"$hdrs" || fail "missing HSTS header"
 
