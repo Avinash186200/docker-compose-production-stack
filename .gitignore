@@ -1,0 +1,17 @@
+# secrets and local config
+.env
+*.key
+*.pem
+nginx/certs/*
+!nginx/certs/.gitkeep
+
+# backups (may contain data)
+backups/*
+!backups/.gitkeep
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
